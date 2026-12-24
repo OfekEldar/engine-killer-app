@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Engine Killer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🚗 Engine Killer</h1>
+  <div id="conn" class="pill off" title="חיבור לשרת">מנותק</div>
+  <button id="btnSettings" class="icon" aria-label="הגדרות">⚙️</button>
+</header>
+
+<main>
+  <section class="grid">
+    <div class="card" id="cardEngine"><span class="lbl">מנוע</span><span class="val" id="vEngine">—</span></div>
+    <div class="card" id="cardImmo"><span class="lbl">משאבת דלק</span><span class="val" id="vImmo">—</span></div>
+    <div class="card" id="cardArmed"><span class="lbl">מצב שמירה</span><span class="val" id="vArmed">—</span></div>
+    <div class="card" id="cardDevice"><span class="lbl">יחידה ברכב</span><span class="val" id="vDevice">—</span></div>
+  </section>
+
+  <section class="meta">
+    <div>עדכון אחרון: <b id="vUpdated">—</b></div>
+    <div>מהירות: <b id="vSpeed">—</b> · לוויינים: <b id="vSats">—</b></div>
+    <div>מתח מצבר: <b id="vBatt">—</b> · קליטה: <b id="vRssi">—</b></div>
+    <div>דלת/מכסה מנוע: <b id="vAux">—</b></div>
+  </section>
+
+  <section class="mapwrap">
+    <div id="map"></div>
+    <div class="maprow">
+      <a id="lnkNav" class="btn small" target="_blank" rel="noopener">🧭 ניווט לרכב</a>
+      <button id="btnLocate" class="btn small">רענן מיקום</button>
+    </div>
+  </section>
+
+  <section class="actions">
+    <button id="btnImmo" class="btn danger big" disabled>🛑 נטרל רכב</button>
+    <button id="btnArm" class="btn big" disabled>🛡️ הפעל שמירה</button>
+    <div id="pending" class="pending hidden"></div>
+  </section>
+
+  <section>
+    <h2>אירועים אחרונים</h2>
+    <ul id="events" class="events"><li class="muted">אין אירועים עדיין</li></ul>
+  </section>
+</main>
+
+<!-- Confirm dialog with PIN -->
+<dialog id="dlgConfirm">
+  <form method="dialog" id="frmConfirm">
+    <h3 id="cTitle">אישור פעולה</h3>
+    <p id="cText"></p>
+    <label>קוד PIN<input id="cPin" type="password" inputmode="numeric" autocomplete="off" required></label>
+    <div class="row">
+      <button value="cancel" formnovalidate class="btn">ביטול</button>
+      <button id="cOk" value="ok" class="btn danger">אישור</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings dialog -->
+<dialog id="dlgSettings">
+  <form method="dialog" id="frmSettings">
+    <h3>הגדרות חיבור</h3>
+    <label>כתובת שרת MQTT (Host)<input id="sHost" placeholder="xxxx.s1.eu.hivemq.cloud" required dir="ltr"></label>
+    <label>פורט WebSocket<input id="sPort" type="number" value="8884" required dir="ltr"></label>
+    <label>שם משתמש<input id="sUser" autocomplete="username" required dir="ltr"></label>
+    <label>סיסמה<input id="sPass" type="password" autocomplete="current-password" required dir="ltr"></label>
+    <label>מזהה רכב<input id="sCar" value="car1" required dir="ltr"></label>
+    <p class="muted small">הנתונים נשמרים רק במכשיר הזה. קוד ה-PIN לא נשמר ומוקלד בכל פעולה.</p>
+    <div class="row">
+      <button value="cancel" formnovalidate class="btn">סגור</button>
+      <button value="ok" class="btn primary">שמור והתחבר</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
