@@ -1,7 +1,7 @@
 /* Engine Killer – phone dashboard (PWA over MQTT/WSS).
  * Protocol (shared with ESP32 firmware), <id> = car id:
  *   car/<id>/status  retained "online" | "offline" (LWT)
- *   car/<id>/state   retained JSON {engine,immobilized,armed,lat,lon,speed_kmh,sats,batt_v,rssi,fw,ts}
+ *   car/<id>/state   retained JSON {engine,immobilized,armed,lat,lon,speed_kmh,sats,batt_v,rssi,accel,driving,motion,fw,ts}
  *   car/<id>/event   JSON {type,lat,lon,ts}
  *   car/<id>/cmd     JSON {cmd,nonce,ts,pin_hash}  pin_hash = sha256hex(PIN + ":" + nonce)
  *   car/<id>/ack     JSON {nonce,ok,reason,state}
@@ -17,6 +17,8 @@ const CMD_TIMEOUT_MS = 45000;
 const EVENT_TEXT = {
   engine_start: '🔑 הרכב הונע',
   engine_stop: '⏹️ המנוע כובה',
+  driving: '🚙 הרכב נוסע',
+  motion: '📳 רעידות ברכב החונה',
   moved: '📍 הרכב זז',
   geofence_exit: '🚨 הרכב יצא מהאזור',
   immobilized: '🛑 הרכב נוטרל',
@@ -96,8 +98,18 @@ function renderGps(s) {
   setCard('cardGps', text, cls);
   $('vGpsSub').textContent = sub;
 }
+// Needs firmware 0.3.0 or later; older firmware does not send these fields.
+function renderMotion(s) {
+  let text = '—', cls = '';
+  if (s.driving === true) { text = 'נוסע'; cls = 'warn'; }
+  else if (s.accel === false) { text = 'חיישן לא מחובר'; cls = 'bad'; }
+  else if (s.motion === true) { text = 'יש רעידות'; cls = 'warn'; }
+  else if (s.accel === true) { text = 'עומד'; cls = 'ok'; }
+  setCard('cardMotion', text, cls);
+}
 function render() {
   const s = state || {};
+  renderMotion(s);
   const stale = s.ts && (Date.now() / 1000 - s.ts > STALE_SEC);
   setCard('cardEngine', s.engine === 'on' ? 'מונע' : s.engine === 'off' ? 'כבוי' : '—', s.engine === 'on' ? 'warn' : s.engine ? 'ok' : '');
   setCard('cardImmo', s.immobilized === true ? 'מנותקת (מושבת)' : s.pending_immobilize ? 'ממתין לעצירה' : s.immobilized === false ? 'פעילה' : '—',
@@ -290,7 +302,7 @@ document.addEventListener('click', () => {
 let demo = false;
 function startDemo() {
   demo = true; setConn('הדגמה', 'wait'); deviceOnline = true;
-  state = { engine: 'off', immobilized: false, armed: true, lat: 32.0853, lon: 34.7818, speed_kmh: 0, sats: 9, fix_age_s: 3, batt_v: 12.6, rssi: 21, ts: Math.floor(Date.now() / 1000) };
+  state = { engine: 'off', immobilized: false, armed: true, lat: 32.0853, lon: 34.7818, speed_kmh: 0, sats: 9, fix_age_s: 3, batt_v: 12.6, rssi: 21, accel: true, driving: false, motion: false, ts: Math.floor(Date.now() / 1000) };
   client = { connected: true, end() {} };
   updateMap(state.lat, state.lon); render();
 }

@@ -17,8 +17,8 @@
 | Topic | כיוון | תוכן |
 |---|---|---|
 | `car/<id>/status` | רכב→טלפון, retained | `online` / `offline` (LWT) |
-| `car/<id>/state` | רכב→טלפון, retained | `{"engine":"on|off","immobilized":bool,"pending_immobilize":bool,"armed":bool,"charging":bool,"aux":bool,"fix_age_s","lat","lon","speed_kmh","sats","batt_v","rssi","fw","ts"}` |
-| `car/<id>/event` | רכב→טלפון | `{"type":"engine_start|engine_stop|moved|geofence_exit|immobilized|released|power_lost|armed|disarmed|low_battery|immobilize_pending|aux_triggered","lat","lon","ts"}` |
+| `car/<id>/state` | רכב→טלפון, retained | `{"engine":"on|off","immobilized":bool,"pending_immobilize":bool,"armed":bool,"charging":bool,"aux":bool,"fix_age_s","lat","lon","speed_kmh","sats","batt_v","rssi","accel":bool,"driving":bool,"motion":bool,"fw","ts"}` (`accel` = חיישן התאוצה מחובר. מגרסת קושחה 0.3.0) |
+| `car/<id>/event` | רכב→טלפון | `{"type":"engine_start|engine_stop|moved|geofence_exit|immobilized|released|power_lost|armed|disarmed|low_battery|immobilize_pending|aux_triggered|motion|driving","lat","lon","ts"}` |
 | `car/<id>/cmd` | טלפון→רכב | `{"cmd":"immobilize|release|arm|disarm|locate","nonce","ts","pin_hash"}` |
 | `car/<id>/ack` | רכב→טלפון | `{"nonce","ok","reason","state"}` |
 
