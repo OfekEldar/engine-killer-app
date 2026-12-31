@@ -11,7 +11,7 @@ h2{font-size:1rem;margin:.2rem 0 .5rem}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .card{background:var(--card);border-radius:14px;padding:.8rem;display:flex;flex-direction:column;gap:.3rem;border:2px solid transparent}
 .card .lbl{color:var(--muted);font-size:.8rem}.card .val{font-size:1.25rem;font-weight:700}
-.card.wide{grid-column:1/-1}.card .sub{color:var(--muted);font-size:.8rem}.card .sub:empty{display:none}
+#cardGps{grid-column:1/-1}.card .sub{color:var(--muted);font-size:.8rem}.card .sub:empty{display:none}
 .card.ok{border-color:var(--ok)}.card.warn{border-color:var(--warn)}.card.bad{border-color:var(--bad)}
 .meta{background:var(--card);border-radius:14px;padding:.8rem;font-size:.9rem;display:flex;flex-direction:column;gap:.25rem;color:var(--muted)}
 .meta b{color:var(--fg)}
