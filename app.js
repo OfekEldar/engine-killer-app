@@ -121,13 +121,29 @@ function showPending(text) {
 }
 
 /* ---------- MQTT ---------- */
+// Accept a pasted address such as "mqtts://host:8883/" and correct the usual port mix-ups.
+function normalizeCfg(c) {
+  const host = c.host.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:/].*$/, '');
+  let port = c.port;
+  if (/\.emqxsl\.(com|cn)$/i.test(host) && (port === 8883 || port === 8884)) port = 8084;
+  return { ...c, host, port };
+}
+let lastConnError = '';
+function reportConnError(text) {
+  if (text === lastConnError) return; // retries repeat every few seconds
+  lastConnError = text; addEvent('⚠️ ' + text);
+}
+
 const topic = (t) => `car/${cfg.car}/${t}`;
 
 function connect() {
   if (client) { client.end(true); client = null; }
   demo = false; // leaving demo mode: commands must go to the real car
   if (!cfg) { $('dlgSettings').showModal(); return; }
+  cfg = normalizeCfg(cfg);
   if (cfg.host === 'demo') return startDemo();
+  lastConnError = '';
+  let reachedServer = false;
   setConn('מתחבר…', 'wait');
   client = mqtt.connect(`wss://${cfg.host}:${cfg.port}/mqtt`, {
     username: cfg.user, password: cfg.pass,
@@ -135,13 +151,23 @@ function connect() {
     reconnectPeriod: 4000, connectTimeout: 15000, clean: true,
   });
   client.on('connect', () => {
+    reachedServer = true; lastConnError = '';
     setConn('מחובר', 'on');
     client.subscribe([topic('status'), topic('state'), topic('event'), topic('ack')], { qos: 1 });
     render();
   });
   client.on('reconnect', () => setConn('מתחבר…', 'wait'));
   client.on('offline', () => { setConn('מנותק', 'off'); render(); });
-  client.on('error', (e) => { setConn('שגיאה', 'off'); console.warn(e); });
+  client.on('error', (e) => {
+    setConn('שגיאה', 'off'); console.warn(e);
+    if (e.code === 4 || e.code === 5 || e.code === 134 || e.code === 135) {
+      reachedServer = true;
+      reportConnError('השרת דחה את שם המשתמש או הסיסמה');
+    }
+  });
+  client.on('close', () => {
+    if (!reachedServer) reportConnError(`אין חיבור לשרת ${cfg.host}:${cfg.port}. בדוק את הכתובת, הפורט והאינטרנט`);
+  });
   client.on('message', (t, buf) => handleMessage(t.split('/').pop(), buf.toString()));
 }
 
@@ -221,7 +247,7 @@ $('btnSettings').onclick = () => {
 };
 $('dlgSettings').addEventListener('close', () => {
   if ($('dlgSettings').returnValue !== 'ok') return;
-  cfg = { host: $('sHost').value.trim(), port: +$('sPort').value, user: $('sUser').value.trim(), pass: $('sPass').value, car: $('sCar').value.trim() };
+  cfg = normalizeCfg({ host: $('sHost').value, port: +$('sPort').value, user: $('sUser').value.trim(), pass: $('sPass').value, car: $('sCar').value.trim() });
   localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
   state = null; deviceOnline = null; connect();
 });
