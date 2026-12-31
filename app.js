@@ -11,6 +11,7 @@
 const $ = (id) => document.getElementById(id);
 const CFG_KEY = 'ek_cfg';
 const STALE_SEC = 15 * 60;          // state older than this is shown as stale
+const GPS_FRESH_SEC = 120;         // parked unit polls GPS every 30 s; older than this = signal lost
 const CMD_TIMEOUT_MS = 45000;
 
 const EVENT_TEXT = {
@@ -72,6 +73,29 @@ function fmtTime(ts) {
   let rel = ago < 60 ? `לפני ${Math.max(ago, 0)} שנ׳` : ago < 3600 ? `לפני ${Math.round(ago / 60)} דק׳` : `לפני ${Math.round(ago / 3600)} שע׳`;
   return `${d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} (${rel})`;
 }
+function fmtAge(sec) {
+  return sec < 60 ? `${Math.max(Math.round(sec), 0)} שנ׳` : sec < 3600 ? `${Math.round(sec / 60)} דק׳` : `${Math.round(sec / 3600)} שע׳`;
+}
+// The satellite count is not used: the unit reports 0 even with a good fix.
+function renderGps(s) {
+  let text = '—', cls = '', sub = '';
+  if (state) {
+    const hasPos = typeof s.lat === 'number' && typeof s.lon === 'number';
+    const checked = s.ts ? `נכון ל-${fmtTime(s.ts)}` : '';
+    if (!hasPos) {
+      text = 'אין קליטה'; cls = 'bad';
+      sub = marker ? 'במפה מוצג המיקום האחרון שהתקבל' : 'עדיין לא התקבל מיקום';
+    } else if (s.fix_age_s > GPS_FRESH_SEC) {
+      text = 'הקליטה אבדה'; cls = 'warn';
+      sub = `במפה מוצג המיקום האחרון, מלפני ${fmtAge(s.fix_age_s)} בזמן הדיווח`;
+    } else { text = 'יש קליטה'; cls = 'ok'; }
+    if (deviceOnline === false) { cls = 'warn'; sub = 'היחידה לא מחוברת, זה הדיווח האחרון'; }
+    else if (s.ts && Date.now() / 1000 - s.ts > STALE_SEC) { cls = 'warn'; sub = 'דיווח ישן. לחץ "רענן מיקום"'; }
+    sub = [sub, checked].filter(Boolean).join(' · ');
+  }
+  setCard('cardGps', text, cls);
+  $('vGpsSub').textContent = sub;
+}
 function render() {
   const s = state || {};
   const stale = s.ts && (Date.now() / 1000 - s.ts > STALE_SEC);
@@ -83,9 +107,10 @@ function render() {
   setCard('cardArmed', s.armed === true ? 'פעיל' : s.armed === false ? 'כבוי' : '—', s.armed ? 'ok' : s.armed === false ? 'warn' : '');
   setCard('cardDevice', deviceOnline === true ? (stale ? 'מחובר (ישן)' : 'מחובר') : deviceOnline === false ? 'לא מחובר' : '—',
     deviceOnline && !stale ? 'ok' : deviceOnline === false ? 'bad' : 'warn');
+  renderGps(s);
   $('vUpdated').textContent = fmtTime(s.ts);
   $('vSpeed').textContent = s.speed_kmh != null ? `${Math.round(s.speed_kmh)} קמ״ש` : '—';
-  $('vSats').textContent = (s.sats ?? '—') + (s.fix_age_s > 120 ? ` (מיקום מלפני ${Math.round(s.fix_age_s / 60)} דק׳)` : '');
+  $('vSats').textContent = s.sats || '—';
   $('vBatt').textContent = s.batt_v != null ? `${Number(s.batt_v).toFixed(1)}V${s.charging ? ' ⚡' : ''}` : '—';
   $('vAux').textContent = s.aux === true ? 'פתוחה' : s.aux === false ? 'סגורה' : '—';
   $('vRssi').textContent = s.rssi != null ? `${s.rssi}` : '—';
@@ -265,7 +290,7 @@ document.addEventListener('click', () => {
 let demo = false;
 function startDemo() {
   demo = true; setConn('הדגמה', 'wait'); deviceOnline = true;
-  state = { engine: 'off', immobilized: false, armed: true, lat: 32.0853, lon: 34.7818, speed_kmh: 0, sats: 9, batt_v: 12.6, rssi: 21, ts: Math.floor(Date.now() / 1000) };
+  state = { engine: 'off', immobilized: false, armed: true, lat: 32.0853, lon: 34.7818, speed_kmh: 0, sats: 9, fix_age_s: 3, batt_v: 12.6, rssi: 21, ts: Math.floor(Date.now() / 1000) };
   client = { connected: true, end() {} };
   updateMap(state.lat, state.lon); render();
 }

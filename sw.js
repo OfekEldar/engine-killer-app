@@ -1,5 +1,5 @@
 // App-shell cache. Live data always comes over MQTT, map tiles from the network.
-const CACHE = 'ek-v3';
+const CACHE = 'ek-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/mqtt.min.js',
   'vendor/images/marker-icon.png', 'vendor/images/marker-icon-2x.png', 'vendor/images/marker-shadow.png',
